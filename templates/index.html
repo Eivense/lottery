@@ -1,11 +1,465 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>{{ data.title }}</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动物森友会 · 婚礼抽奖</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans SC', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #fdf6e7;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(123,198,126,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(168,216,234,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(255,226,107,0.08) 0%, transparent 60%);
+    min-height: 100vh; color: #5c4a32; overflow-x: hidden;
+  }
+
+  /* --- 草地底部 --- */
+  .grass-bottom {
+    position: fixed; bottom: 0; left: 0; width: 100%; height: 80px; z-index: 0; pointer-events: none;
+    background: linear-gradient(to top, #c5e0b7 0%, #d4e8c2 40%, transparent 100%);
+  }
+  .grass-dots {
+    position: fixed; bottom: 0; left: 0; width: 100%; height: 60px; z-index: 0; pointer-events: none;
+    background-image:
+      radial-gradient(circle, #8fbf7a 2px, transparent 2px),
+      radial-gradient(circle, #a8d090 3px, transparent 3px);
+    background-size: 40px 30px, 60px 40px;
+    background-position: 0 0, 15px 10px;
+    background-repeat: repeat-x;
+  }
+
+  /* --- 叶子飘落 --- */
+  .leaf-particle {
+    position: fixed; z-index: 0; pointer-events: none;
+    animation: leafFall linear infinite;
+    font-size: 20px; opacity: 0.6;
+  }
+  @keyframes leafFall {
+    0% { transform: translateY(-5vh) rotate(0deg) translateX(0); opacity: 0; }
+    15% { opacity: 0.6; }
+    85% { opacity: 0.5; }
+    100% { transform: translateY(105vh) rotate(540deg) translateX(60px); opacity: 0; }
+  }
+
+  .container { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; padding: 36px 20px 100px; }
+
+  /* --- 标题区 --- */
+  .header { text-align: center; margin-bottom: 32px; }
+  .ac-icon {
+    display: inline-block; width: 56px; height: 56px; margin-bottom: 12px;
+    background: #7bc67e; border-radius: 40% 60% 50% 50% / 50% 50% 60% 40%;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(123,198,126,0.3);
+  }
+  .ac-icon::after {
+    content: ''; position: absolute; top: 6px; left: 16px;
+    width: 8px; height: 18px; background: #fdf6e7; border-radius: 50%;
+    transform: rotate(-20deg);
+    box-shadow: 2px 4px 0 #fdf6e7, 8px 4px 0 #fdf6e7;
+  }
+  .ac-icon::before {
+    content: ''; position: absolute; bottom: 10px; left: 20px;
+    width: 4px; height: 14px; background: #fdf6e7; border-radius: 0 0 3px 3px;
+  }
+
+  h1 {
+    font-size: 2rem; font-weight: 900; letter-spacing: 4px;
+    color: #7bc67e; margin-bottom: 4px;
+  }
+  h1 .wedding { color: #e8a87c; }
+  .subtitle {
+    font-size: 0.9rem; color: #b8a88a; letter-spacing: 2px;
+  }
+
+  /* --- 参与人数 --- */
+  .guest-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fff; border: 2px solid #e8dcc8; border-radius: 30px;
+    padding: 8px 22px; font-size: 0.85rem; color: #8b7355;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .guest-badge .num { color: #7bc67e; font-weight: 700; font-size: 1rem; }
+  .header-row { text-align: center; margin-bottom: 36px; }
+
+  /* --- 当前奖项卡片 --- */
+  .current-section { margin-bottom: 40px; }
+
+  .card {
+    background: #fff; border-radius: 24px; padding: 40px 28px;
+    text-align: center; position: relative;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.04);
+    border: 2px solid #f0e8d5;
+  }
+  .card::before {
+    content: ''; position: absolute; top: -6px; left: 30px; right: 30px; height: 6px;
+    background: repeating-linear-gradient(90deg, #7bc67e 0px, #7bc67e 8px, #e8a87c 8px, #e8a87c 16px, #ffe26b 16px, #ffe26b 24px);
+    border-radius: 6px 6px 0 0;
+  }
+  .card.drawing {
+    animation: cardBounce 0.5s ease infinite;
+  }
+  @keyframes cardBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); box-shadow: 0 8px 30px rgba(123,198,126,0.2); }
+  }
+
+  .tier-badge {
+    display: inline-block; padding: 6px 18px; border-radius: 20px;
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+  .tier-badge.grand { background: #fff0e0; color: #e8985e; }
+  .tier-badge.first { background: #fff5e0; color: #d4a84b; }
+  .tier-badge.second { background: #f0f8e8; color: #8aaa6a; }
+  .tier-badge.third { background: #e8f4f8; color: #6a9aaa; }
+  .tier-badge.fourth { background: #f5f0f8; color: #8a6aaa; }
+  .tier-badge.fifth { background: #f8f0f0; color: #aa7a7a; }
+  .tier-badge.sixth { background: #f0f8f5; color: #7aaa9a; }
+
+  .gift-name { font-size: 1.8rem; font-weight: 900; color: #5c4a32; margin-bottom: 4px; }
+  .gift-meta { font-size: 0.85rem; color: #b8a88a; margin-bottom: 24px; }
+
+  .btn-draw {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 44px; border-radius: 30px; border: none;
+    font-size: 1rem; font-weight: 700; cursor: pointer; letter-spacing: 2px;
+    transition: all 0.2s; font-family: inherit;
+    background: linear-gradient(135deg, #7bc67e, #8fd18e);
+    color: #fff; box-shadow: 0 4px 16px rgba(123,198,126,0.3);
+  }
+  .btn-draw:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 24px rgba(123,198,126,0.45);
+  }
+  .btn-draw:active { transform: scale(0.97); }
+  .btn-draw:disabled {
+    background: #d4cfc4; color: #b0a894; cursor: not-allowed;
+    transform: none; box-shadow: none;
+  }
+
+  /* 全部抽完 */
+  .all-done {
+    background: #fff; border-radius: 24px; padding: 48px 32px; text-align: center;
+    border: 2px solid #f0e8d5; position: relative;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+  }
+  .all-done::before {
+    content: ''; position: absolute; top: -6px; left: 30px; right: 30px; height: 6px;
+    background: repeating-linear-gradient(90deg, #e8a87c 0px, #e8a87c 8px, #ffe26b 8px, #ffe26b 16px, #7bc67e 16px, #7bc67e 24px);
+    border-radius: 6px 6px 0 0;
+  }
+  .all-done h2 { font-size: 1.6rem; color: #7bc67e; margin-bottom: 4px; }
+  .all-done p { color: #b8a88a; font-size: 0.9rem; }
+
+  /* --- 已抽出奖项 --- */
+  .drawn-section { margin-bottom: 40px; }
+  .drawn-section h2 {
+    font-size: 1rem; color: #b8a88a; font-weight: 500;
+    margin-bottom: 14px; letter-spacing: 2px; text-align: center;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .drawn-section h2::before, .drawn-section h2::after {
+    content: ''; width: 30px; height: 1px; background: #e0d5c0;
+  }
+  .drawn-list { display: flex; flex-direction: column; gap: 8px; }
+  .drawn-item {
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; border-radius: 16px; padding: 14px 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    border: 1px solid #f0e8d5;
+    animation: itemIn 0.4s ease forwards;
+  }
+  @keyframes itemIn {
+    0% { transform: translateY(16px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  .drawn-tier-tag {
+    flex-shrink: 0; padding: 4px 12px; border-radius: 14px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+    background: #f0f8e8; color: #7aaa6a;
+  }
+  .drawn-name { flex-shrink: 0; font-weight: 700; font-size: 0.9rem; min-width: 56px; color: #5c4a32; }
+  .drawn-winners { display: flex; flex-wrap: wrap; gap: 5px; }
+  .winner-pill {
+    padding: 3px 12px; border-radius: 14px; font-size: 0.8rem; font-weight: 500;
+    background: #fdf6e7; color: #8b7355; border: 1px solid #f0e8d5;
+  }
+
+  .btn-reset {
+    display: block; margin: 0 auto; background: #fff; color: #b8a88a;
+    border: 1px solid #e0d5c0; padding: 10px 32px; border-radius: 25px;
+    font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+    letter-spacing: 1px; font-family: inherit;
+  }
+  .btn-reset:hover { background: #fdf6e7; color: #8b7355; border-color: #c8b898; }
+
+  /* --- 抽奖浮层 --- */
+  .overlay {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(92, 74, 50, 0.92); z-index: 100;
+    justify-content: center; align-items: center; flex-direction: column;
+  }
+  .overlay.active { display: flex; }
+
+  .slot-container {
+    background: #fff; border-radius: 28px; padding: 48px 40px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    position: relative; min-width: 340px;
+  }
+  .slot-container::before {
+    content: ''; position: absolute; top: -5px; left: 20px; right: 20px; height: 5px;
+    background: repeating-linear-gradient(90deg, #7bc67e 0px, #7bc67e 8px, #e8a87c 8px, #e8a87c 16px);
+    border-radius: 5px 5px 0 0;
+  }
+
+  .slot-tier { font-size: 1rem; color: #7bc67e; font-weight: 700; letter-spacing: 4px; margin-bottom: 20px; }
+  .slot-display {
+    font-size: 2.8rem; font-weight: 900; color: #5c4a32; min-height: 70px;
+    line-height: 70px; letter-spacing: 6px;
+  }
+  .slot-display.rolling { animation: nameBlur 0.06s linear infinite; }
+  @keyframes nameBlur {
+    0% { filter: blur(1px); color: #b8a88a; }
+    50% { filter: blur(3px); color: #c8b898; }
+    100% { filter: blur(1px); color: #b8a88a; }
+  }
+  .slot-result {
+    font-size: 1.5rem; color: #e8a87c; margin-top: 20px; font-weight: 700;
+    display: none; letter-spacing: 2px;
+  }
+  .slot-result.show { display: block; animation: popUp 0.4s ease forwards; }
+  @keyframes popUp {
+    0% { transform: scale(0); opacity: 0; }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* --- 彩纸 --- */
+  .confetti {
+    position: fixed; z-index: 200; pointer-events: none;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-60px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(900deg); opacity: 0; }
+  }
+
+  /* --- 响应式 --- */
+  @media (max-width: 500px) {
+    h1 { font-size: 1.5rem; }
+    .gift-name { font-size: 1.4rem; }
+    .card { padding: 30px 20px; }
+    .slot-display { font-size: 2rem; }
+    .slot-container { min-width: auto; padding: 36px 24px; margin: 0 16px; }
+  }
+</style>
 </head>
 <body>
-    <h1>Hello, {{ name }}!</h1>
-    <p>{{ data.message }}</p>
+
+<div class="grass-bottom"></div>
+<div class="grass-dots"></div>
+<div id="leafContainer"></div>
+
+<div class="container">
+  <div class="header">
+    <div class="ac-icon"></div>
+    <h1>动物森友会<span class="wedding"> · 婚礼</span></h1>
+    <p class="subtitle">🐻 感谢各位岛民的到来 🐰</p>
+  </div>
+
+  <div class="header-row">
+    <div class="guest-badge">
+      🏝️ 参与岛民：<span class="num" id="totalCount">-</span> 人
+    </div>
+  </div>
+
+  <div class="current-section" id="currentSection"></div>
+
+  <div class="drawn-section" id="drawnSection" style="display:none">
+    <h2>已抽出奖项</h2>
+    <div class="drawn-list" id="drawnList"></div>
+  </div>
+
+  <button class="btn btn-reset" onclick="resetLottery()">重新开始</button>
+</div>
+
+<!-- 抽奖浮层 -->
+<div class="overlay" id="overlay">
+  <div class="slot-container">
+    <div class="slot-tier" id="overlayTier"></div>
+    <div class="slot-display" id="slotDisplay"></div>
+    <div class="slot-result" id="slotResult"></div>
+    <button class="btn-draw" id="slotConfirm" style="display:none;margin-top:28px;" onclick="confirmResult()">确认</button>
+  </div>
+</div>
+
+<script>
+// --- 叶子飘落 ---
+(function leafFall() {
+  const leaves = ['🍃', '🌿', '🍂', '🍀', '🌱'];
+  const container = document.getElementById('leafContainer');
+  for (let i = 0; i < 18; i++) {
+    const leaf = document.createElement('div');
+    leaf.className = 'leaf-particle';
+    leaf.textContent = leaves[Math.floor(Math.random() * leaves.length)];
+    leaf.style.left = Math.random() * 100 + '%';
+    leaf.style.fontSize = (Math.random() * 16 + 14) + 'px';
+    leaf.style.animationDuration = (Math.random() * 8 + 10) + 's';
+    leaf.style.animationDelay = Math.random() * 10 + 's';
+    container.appendChild(leaf);
+  }
+})();
+
+let giftList = [];
+let candidateNames = [];
+
+function tierBadgeClass(scoreName) {
+  const map = { '特等奖': 'grand', '一等奖': 'first', '二等奖': 'second', '三等奖': 'third',
+                '四等奖': 'fourth', '五等奖': 'fifth', '六等奖': 'sixth' };
+  return map[scoreName] || 'sixth';
+}
+
+async function loadStatus() {
+  const res = await fetch('/api/status');
+  const data = await res.json();
+  giftList = data.gifts;
+  candidateNames = data.candidate_names;
+  document.getElementById('totalCount').textContent = data.total_candidates;
+  renderCurrent();
+  renderDrawn();
+}
+
+function renderCurrent() {
+  const section = document.getElementById('currentSection');
+  const currentIndex = giftList.findIndex(g => !g.drawn);
+  if (currentIndex === -1) {
+    section.innerHTML = `
+      <div class="all-done">
+        <h2>🎊 抽奖结束！</h2>
+        <p>感谢每一位岛民的光临 🎉</p>
+      </div>`;
+    return;
+  }
+  const g = giftList[currentIndex];
+  section.innerHTML = `
+    <div class="card" id="currentCard">
+      <div class="tier-badge ${tierBadgeClass(g.score_name)}">${g.score_name}</div>
+      <div class="gift-name">${g.name}</div>
+      <div class="gift-meta">🎁 名额 ${g.number} 位</div>
+      <button class="btn-draw" onclick="startDraw('${g.score_name}')">🎲 开始抽奖</button>
+    </div>`;
+}
+
+function renderDrawn() {
+  const section = document.getElementById('drawnSection');
+  const list = document.getElementById('drawnList');
+  const drawnGifts = giftList.filter(g => g.drawn);
+  if (drawnGifts.length === 0) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  list.innerHTML = drawnGifts.reverse().map(g => `
+    <div class="drawn-item">
+      <span class="drawn-tier-tag">${g.score_name}</span>
+      <span class="drawn-name">${g.name}</span>
+      <div class="drawn-winners">
+        ${g.winners.map(w => `<span class="winner-pill">${w}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function startDraw(scoreName) {
+  const btn = document.querySelector('.btn-draw');
+  if (btn) btn.disabled = true;
+  const card = document.getElementById('currentCard');
+  if (card) card.classList.add('drawing');
+
+  const overlay = document.getElementById('overlay');
+  const display = document.getElementById('slotDisplay');
+  const tier = document.getElementById('overlayTier');
+  const result = document.getElementById('slotResult');
+
+  overlay.classList.add('active');
+  tier.textContent = '🎁 ' + scoreName;
+  display.classList.add('rolling');
+  result.classList.remove('show');
+  result.textContent = '';
+  display.textContent = '';
+  document.getElementById('slotConfirm').style.display = 'none';
+
+  const names = candidateNames.length > 0 ? candidateNames : ['???'];
+  let cnt = 0;
+  const interval = setInterval(() => {
+    display.textContent = names[Math.floor(Math.random() * names.length)];
+    cnt++;
+    if (cnt >= 28) { clearInterval(interval); doDraw(scoreName, display, result); }
+  }, 70);
+}
+
+async function doDraw(scoreName, display, resultEl) {
+  const res = await fetch('/api/draw', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ score_name: scoreName })
+  });
+  const data = await res.json();
+
+  if (!data.ok) {
+    display.classList.remove('rolling');
+    display.textContent = data.error;
+    display.style.fontSize = '1.2rem';
+    setTimeout(() => {
+      document.getElementById('overlay').classList.remove('active');
+      display.style.fontSize = '2.8rem';
+    }, 1800);
+    return;
+  }
+
+  display.classList.remove('rolling');
+  display.textContent = data.winners.join('  ');
+  resultEl.textContent = '🎉 恭喜中奖！';
+  resultEl.classList.add('show');
+  document.getElementById('slotConfirm').style.display = 'inline-block';
+
+  spawnConfetti();
+}
+
+function confirmResult() {
+  document.getElementById('overlay').classList.remove('active');
+  document.getElementById('slotConfirm').style.display = 'none';
+  loadStatus();
+}
+
+function spawnConfetti() {
+  const colors = ['#7bc67e', '#e8a87c', '#ffe26b', '#a8d8ea', '#f5a0b5', '#c5a0d8', '#ffb347'];
+  const shapes = ['⬟', '⬢', '●', '■', '▲', '★', '♥'];
+  for (let i = 0; i < 70; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+    el.style.left = Math.random() * 100 + '%';
+    el.style.top = -(Math.random() * 50 + 10) + 'px';
+    el.style.fontSize = (Math.random() * 16 + 10) + 'px';
+    el.style.color = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDuration = (Math.random() * 2.5 + 2) + 's';
+    el.style.animationDelay = Math.random() * 0.6 + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+
+async function resetLottery() {
+  if (!confirm('确定要重新开始吗？所有抽奖结果将被清除。')) return;
+  await fetch('/api/reset', { method: 'POST' });
+  loadStatus();
+}
+
+loadStatus();
+</script>
 </body>
 </html>
